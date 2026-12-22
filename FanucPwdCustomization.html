@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FANUC J541 — Password XML Configurator</title>
+  <style>
+    :root {
+      --bg: #0f131a;
+      --panel: #161c26;
+      --panel-2: #1d2533;
+      --border: #2a3548;
+      --text: #e6edf7;
+      --muted: #93a3b8;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --ok-soft: rgba(16, 185, 129, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --radius: 8px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.4;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-badge {
+      background: var(--accent);
+      color: #111;
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+    }
+    .brand h1 { margin: 0; font-size: 14.5px; font-weight: 600; }
+
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tool-group { display: inline-flex; align-items: center; gap: 5px; }
+    .tool-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+
+    button, .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      user-select: none;
+    }
+    button:hover, .btn:hover { border-color: #4f6382; background: #253146; }
+    button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+    button.primary:hover { background: #fbbf24; }
+    input[type="file"] { display: none; }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 248px 1fr 395px;
+      min-height: 0;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    .pane:last-child { border-right: none; }
+
+    .pane-header {
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .levels-list {
+      padding: 8px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .level-card {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .level-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .level-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+    .level-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .level-tag.system { color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+
+    .level-card input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 12px;
+    }
+    .level-card input[type="text"]:disabled { opacity: 0.65; cursor: not-allowed; font-style: italic; }
+
+    .level-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+
+    .tabs {
+      display: flex;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 8px;
+      gap: 2px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { background: transparent; color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .controls-bar {
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .controls-bar input[type="search"] {
+      flex: 1;
+      min-width: 170px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .content-scroll { flex: 1; overflow-y: auto; padding: 9px 12px 24px; }
+
+    .empty-state {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      padding: 24px;
+      gap: 8px;
+    }
+
+    .tree-group {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      margin-bottom: 7px;
+      overflow: hidden;
+    }
+    .tree-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--panel-2);
+      cursor: pointer;
+      user-select: none;
+      gap: 8px;
+    }
+    .tree-group-left { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 12.5px; }
+    .caret { width: 12px; font-family: var(--mono); color: var(--muted); }
+    .group-actions { display: flex; gap: 4px; }
+    .group-actions button { padding: 2px 6px; font-size: 10.5px; }
+
+    .tree-items.collapsed { display: none; }
+
+    .tree-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px 5px 22px;
+      border-top: 1px solid rgba(42, 53, 72, 0.55);
+      font-size: 12.5px;
+    }
+    .tree-row:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .item-title { font-weight: 500; }
+    .item-sub { font-size: 11px; color: var(--muted); }
+    .item-ids { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .seg button {
+      border: none;
+      border-right: 1px solid var(--border);
+      border-radius: 0;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-family: var(--mono);
+      background: transparent;
+      color: var(--muted);
+    }
+    .seg button:last-child { border-right: none; }
+    .seg button:hover { background: var(--panel-2); color: var(--text); }
+    .seg button.on-allow { background: var(--ok-soft); color: #6ee7b7; font-weight: 700; }
+    .seg button.on-deny { background: var(--danger-soft); color: #fca5a5; font-weight: 700; }
+    .seg button.on-neutral { background: var(--panel-2); color: var(--text); font-weight: 700; }
+
+    .rw-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-family: var(--mono);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .rw-chip.active { border-color: rgba(245, 158, 11, 0.55); background: var(--accent-soft); color: #fcd34d; font-weight: 700; }
+    .rw-chip.disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .card-box {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .card-box h3 { margin: 0 0 8px; font-size: 12.5px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+    .field input, .field select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .feature-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      margin-bottom: 6px;
+    }
+
+    .badge-info {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      margin-bottom: 8px;
+    }
+
+    .xml-textarea {
+      flex: 1;
+      width: 100%;
+      background: #0b0e14;
+      color: #cfe0f5;
+      border: none;
+      padding: 11px 13px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.48;
+      resize: none;
+      outline: none;
+    }
+
+    .status-bar {
+      padding: 6px 12px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(740px, 100%);
+      max-height: 85vh;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header, .modal-footer {
+      padding: 10px 14px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-footer { border-bottom: none; border-top: 1px solid var(--border); justify-content: flex-end; }
+    .modal textarea {
+      flex: 1;
+      min-height: 280px;
+      background: #0b0e14;
+      color: var(--text);
+      border: none;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      resize: vertical;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">FANUC J541</span>
+      <h1>Password XML Configurator</h1>
+    </div>
+    <div class="toolbar">
+      <div class="tool-group" aria-label="Configurazione">
+        <button id="btnSaveCfg">Salva Config</button>
+        <label class="btn" for="cfgInput">Carica Config</label>
+        <input type="file" id="cfgInput" accept=".json,application/json" />
+      </div>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="tool-group" aria-label="Parametri e Menu">
+        <label class="btn" for="menuInput">Importa tpMenu.dg</label>
+        <input type="file" id="menuInput" accept=".dg,.html,.htm,.txt" />
+        <button id="btnPasteMenu">Incolla tpMenu</button>
+      </div>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="tool-group" aria-label="Esportazione">
+        <button id="btnCopyXml">Copia XML</button>
+        <button id="btnDownloadXml" class="primary">Scarica PASSLVL.XML</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Livelli -->
+    <section class="pane">
+      <div class="pane-header">
+        <span>Livelli (0–8)</span>
+        <span>lang="eg"</span>
+      </div>
+      <div class="levels-list" id="levelsList"></div>
+    </section>
+
+    <!-- Editor -->
+    <section class="pane">
+      <div class="pane-header">
+        <span>Editor — <span id="activeLevelTitle">Level 0</span></span>
+        <span id="levelSummary">0 regole</span>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="screens">Pagine (tpMenu)</button>
+        <button class="tab-btn" data-tab="pwd">Features (&lt;PWD&gt;)</button>
+        <button class="tab-btn" data-tab="fctn">FCTN / Display / EDCMD</button>
+        <button class="tab-btn" data-tab="llabel">Local Labels (&lt;LLABEL&gt;)</button>
+        <button class="tab-btn" data-tab="defaults">Menu &amp; Default Screen</button>
+      </div>
+
+      <div id="tab-screens" class="tab-panel" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+        <div class="controls-bar">
+          <input type="search" id="searchInput" placeholder="Filtra menu, sp_id o scrn_id..." />
+          <span id="menuStats" style="font-size:11.5px; color:var(--muted);">0 voci</span>
+        </div>
+        <div class="content-scroll" id="treeContainer"></div>
+      </div>
+
+      <div id="tab-pwd" class="tab-panel" style="display:none; flex-direction:column; flex:1; min-height:0;">
+        <div class="content-scroll" id="pwdContainer"></div>
+      </div>
+
+      <div id="tab-fctn" class="tab-panel" style="display:none; flex-direction:column; flex:1; min-height:0;">
+        <div class="content-scroll" id="fctnContainer"></div>
+      </div>
+
+      <div id="tab-llabel" class="tab-panel" style="display:none; flex-direction:column; flex:1; min-height:0;">
+        <div class="content-scroll">
+          <div class="badge-info">
+            <code>&lt;LLABEL&gt;</code> usa sempre <code>lang="EG"</code>. Level 8 (Install) è escluso dalle restrizioni.
+          </div>
+          <div class="card-box">
+            <h3>Aggiungi regola &lt;LLABEL&gt;</h3>
+            <div class="grid-2">
+              <div class="field">
+                <label>Nome tasto / label</label>
+                <input type="text" id="llName" placeholder="[BACKUP]" />
+              </div>
+              <div class="field">
+                <label>Accesso iniziale</label>
+                <select id="llAccess">
+                  <option value="0">access=0 (Bloccato)</option>
+                  <option value="1">access=1 (Consentito)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Soft Part ID (sp_id)</label>
+                <input type="text" id="llSpId" placeholder="74" />
+              </div>
+              <div class="field">
+                <label>Screen ID (scrn_id)</label>
+                <input type="text" id="llScrnId" placeholder="1" />
+              </div>
+            </div>
+            <div style="margin-top:8px; display:flex; justify-content:flex-end;">
+              <button id="btnAddLlabel" class="primary">Aggiungi LLABEL</button>
+            </div>
+          </div>
+          <div id="llabelList"></div>
+        </div>
+      </div>
+
+      <div id="tab-defaults" class="tab-panel" style="display:none; flex-direction:column; flex:1; min-height:0;">
+        <div class="content-scroll">
+          <div class="card-box">
+            <h3>Default Menu (&lt;DEFMENU&gt;) — livello attivo</h3>
+            <div class="seg" id="defMenuSeg">
+              <button data-val="">-</button>
+              <button data-val="0">0: Full</button>
+              <button data-val="1">1: Quick</button>
+              <button data-val="2">2: HMI Full</button>
+              <button data-val="3">3: HMI Quick</button>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <h3>Default Screen (&lt;DEFSCREEN&gt;) — livello attivo</h3>
+            <div class="grid-2">
+              <div class="field">
+                <label>Preset rapido</label>
+                <select id="defScreenPreset">
+                  <option value="">Personalizzato</option>
+                  <option value="0,0">Not defined (0 / 0)</option>
+                  <option value="935,1">SETUP Passwords (935 / 1)</option>
+                  <option value="18,1">Alarm screen (18 / 1)</option>
+                  <option value="71,1">Program Selection (71 / 1)</option>
+                  <option value="64,1">Program Edit (64 / 1)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Stato</label>
+                <label class="rw-chip" id="defScreenChip" style="width:fit-content; margin-top:3px;">
+                  <input type="checkbox" id="defScreenEnabled" style="display:none;" /> Attivo
+                </label>
+              </div>
+              <div class="field">
+                <label>sp_id</label>
+                <input type="text" id="defScreenSpId" placeholder="935" />
+              </div>
+              <div class="field">
+                <label>scrn_id</label>
+                <input type="text" id="defScreenScrnId" placeholder="1" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <h3>Level 8 (Install)</h3>
+            <label class="rw-chip active" id="omitL8Chip" style="width:fit-content;">
+              <input type="checkbox" id="omitLevel8Rules" checked style="display:none;" />
+              Ometti regole su Level 8 (mantieni solo &lt;LEVEL&gt;)
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- XML Live -->
+    <section class="pane">
+      <div class="pane-header">
+        <span>Anteprima PASSLVL.XML</span>
+        <span id="xmlLineCount">0 righe</span>
+      </div>
+      <textarea class="xml-textarea" id="xmlOutput" spellcheck="false" readonly></textarea>
+    </section>
+  </main>
+
+  <div class="status-bar">
+    <div id="statusText">Pronto — nessuna regola pre-impostata. Lingua fissa: inglese (eg/EG).</div>
+    <div style="display:flex; gap:8px;">
+      <span class="pill">Sistema: 0, 1, 2, 8</span>
+      <span class="pill" id="pillLevelRules">Regole livello: 0</span>
+    </div>
+  </div>
+
+  <!-- Modal Incolla tpMenu -->
+  <div class="modal-backdrop" id="pasteModal">
+    <div class="modal">
+      <div class="modal-header">
+        <strong>Incolla contenuto di tpMenu.dg / tabella HTML</strong>
+        <button id="btnCloseModal">Chiudi</button>
+      </div>
+      <textarea id="pasteTextarea" placeholder="Incolla qui il contenuto HTML/DG di tpMenu..."></textarea>
+      <div class="modal-footer">
+        <button id="btnCancelModal">Annulla</button>
+        <button id="btnApplyPaste" class="primary">Importa albero</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LANG_LEVEL = "eg";
+    const LANG_LLABEL = "EG";
+    const SYSTEM_LEVELS = new Set([0, 1, 2, 8]);
+    const DEFAULT_LEVEL_LABELS = {
+      0: "Operator",
+      1: "Program",
+      2: "Setup",
+      3: "Level 3",
+      4: "Level 4",
+      5: "Level 5",
+      6: "Level 6",
+      7: "Level 7",
+      8: "Install"
+    };
+
+    const PWD_FEATURES = [
+      { constId: "1", name: "KCL", desc: "Disallow KAREL command" },
+      { constId: "2", name: "I/O configuration", desc: "Disallow I/O configuration" },
+      { constId: "18", name: "Display Menu", desc: "Disallow select menu display" },
+      { constId: "19", name: "SHIFT-COORD Menu", desc: "Disallow SHIFT-COORD Menu" },
+      { constId: "20", name: "Jog Access", desc: "Disallow jog access (prohibits w,p,r; x,y,z allowed)" },
+      { constId: "21", name: "Production Speed Access", desc: "Prohibits lowering production speed below 80%" }
+    ];
+
+    const SPECIAL_SCREENS = {
+      "FCTN Menu": [
+        { name: "ABORT(ALL)", spId: "20", scrnId: "1" },
+        { name: "Disable FWD/BWD", spId: "20", scrnId: "9" },
+        { name: "RELEASE WAIT", spId: "931", scrnId: "1" },
+        { name: "QUICK/FULL MENUS", spId: "64", scrnId: "20" },
+        { name: "SAVE", spId: "67", scrnId: "1" },
+        { name: "PRINT SCREEN", spId: "171", scrnId: "1" },
+        { name: "UNSIM ALL I/O", spId: "20", scrnId: "2" },
+        { name: "ENABLE/DISABLE HMI MENUS", spId: "1304", scrnId: "2" },
+        { name: "Diagnostic log", spId: "20", scrnId: "12" },
+        { name: "REFRESH PANE", spId: "381", scrnId: "21" }
+      ],
+      "Display Menu": [
+        { name: "Single", spId: "37", scrnId: "101" },
+        { name: "Double", spId: "37", scrnId: "102" },
+        { name: "Triple", spId: "37", scrnId: "103" },
+        { name: "Status/Single", spId: "37", scrnId: "104" },
+        { name: "EDIT<->EDIT", spId: "37", scrnId: "112" },
+        { name: "Menu History", spId: "37", scrnId: "109" },
+        { name: "User Views", spId: "37", scrnId: "107" },
+        { name: "Menu Favorite", spId: "37", scrnId: "108" }
+      ],
+      "EDCMD Menu": [
+        { name: "Insert", spId: "64", scrnId: "3" },
+        { name: "Delete", spId: "64", scrnId: "4" },
+        { name: "Find", spId: "64", scrnId: "5" },
+        { name: "Replace", spId: "64", scrnId: "6" },
+        { name: "Renumber", spId: "64", scrnId: "7" },
+        { name: "Copy", spId: "64", scrnId: "9" },
+        { name: "Comment", spId: "64", scrnId: "16" },
+        { name: "Undo", spId: "64", scrnId: "17" }
+      ]
+    };
+
+    const state = {
+      activeLevel: 0,
+      activeTab: "screens",
+      omitLevel8Rules: true,
+      menuItems: [],
+      collapsedGroups: new Set(),
+      levels: {}
+    };
+
+    function createEmptyLevels() {
+      const obj = {};
+      for (let lvl = 0; lvl <= 8; lvl++) {
+        obj[lvl] = {
+          name: DEFAULT_LEVEL_LABELS[lvl],
+          defMenu: "",
+          defScreen: { enabled: false, spId: "", scrnId: "" },
+          screens: {},
+          pwd: {},
+          llabels: []
+        };
+      }
+      return obj;
+    }
+    state.levels = createEmptyLevels();
+
+    const els = {
+      cfgInput: document.getElementById("cfgInput"),
+      menuInput: document.getElementById("menuInput"),
+      pasteModal: document.getElementById("pasteModal"),
+      pasteTextarea: document.getElementById("pasteTextarea"),
+      levelsList: document.getElementById("levelsList"),
+      activeLevelTitle: document.getElementById("activeLevelTitle"),
+      levelSummary: document.getElementById("levelSummary"),
+      treeContainer: document.getElementById("treeContainer"),
+      pwdContainer: document.getElementById("pwdContainer"),
+      fctnContainer: document.getElementById("fctnContainer"),
+      llabelList: document.getElementById("llabelList"),
+      menuStats: document.getElementById("menuStats"),
+      searchInput: document.getElementById("searchInput"),
+      defScreenPreset: document.getElementById("defScreenPreset"),
+      defScreenEnabled: document.getElementById("defScreenEnabled"),
+      defScreenChip: document.getElementById("defScreenChip"),
+      defScreenSpId: document.getElementById("defScreenSpId"),
+      defScreenScrnId: document.getElementById("defScreenScrnId"),
+      omitLevel8Rules: document.getElementById("omitLevel8Rules"),
+      omitL8Chip: document.getElementById("omitL8Chip"),
+      xmlOutput: document.getElementById("xmlOutput"),
+      xmlLineCount: document.getElementById("xmlLineCount"),
+      statusText: document.getElementById("statusText"),
+      pillLevelRules: document.getElementById("pillLevelRules")
+    };
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function setStatus(msg, isErr = false) {
+      els.statusText.textContent = msg;
+      els.statusText.style.color = isErr ? "#fca5a5" : "var(--muted)";
+    }
+
+    function makeAccessSeg(currentVal, onChange) {
+      const seg = document.createElement("div");
+      seg.className = "seg";
+      const opts = [
+        { v: "", label: "-", cls: "on-neutral" },
+        { v: "1", label: "ON", cls: "on-allow" },
+        { v: "0", label: "OFF", cls: "on-deny" }
+      ];
+      for (const o of opts) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = o.label;
+        if (String(currentVal ?? "") === o.v) b.className = o.cls;
+        b.onclick = () => onChange(o.v);
+        seg.appendChild(b);
+      }
+      return seg;
+    }
+
+    function parseTpMenuHtml(rawText) {
+      const doc = new DOMParser().parseFromString(rawText, "text/html");
+      const rows = Array.from(doc.querySelectorAll("tr"));
+      const items = [];
+      let currentTop = "GENERAL";
+
+      for (const tr of rows) {
+        const cells = Array.from(tr.querySelectorAll("td"));
+        if (cells.length < 2) continue;
+        const c0 = (cells[0].textContent || "").replace(/\u00a0/g, " ").trim();
+        const c1 = (cells[1].textContent || "").replace(/\u00a0/g, " ").trim();
+        const c3 = cells[3] ? (cells[3].textContent || "").trim() : "";
+        const c4 = cells[4] ? (cells[4].textContent || "").trim() : "";
+        const spMatch = c3.match(/\d+/);
+        const scrnMatch = c4.match(/\d+/);
+
+        if (c0 && !spMatch) currentTop = c0;
+        if (spMatch && scrnMatch) {
+          const spId = spMatch[0];
+          const scrnId = scrnMatch[0];
+          const sub = c1 || c0 || `Screen ${spId}/${scrnId}`;
+          const top = c0 && !c1 ? c0 : currentTop;
+          items.push({ key: `${spId}::${scrnId}`, top, sub, spId, scrnId });
+        }
+      }
+      const seen = new Set();
+      return items.filter(it => (seen.has(it.key) ? false : seen.add(it.key)));
+    }
+
+    function countLevelRules(cfg) {
+      return Object.keys(cfg.screens).length + Object.keys(cfg.pwd).length + cfg.llabels.length + (cfg.defMenu !== "" ? 1 : 0) + (cfg.defScreen.enabled ? 1 : 0);
+    }
+
+    function renderLevels() {
+      els.levelsList.innerHTML = "";
+      for (let lvl = 0; lvl <= 8; lvl++) {
+        const isSys = SYSTEM_LEVELS.has(lvl);
+        const cfg = state.levels[lvl];
+        const card = document.createElement("div");
+        card.className = `level-card ${state.activeLevel === lvl ? "active" : ""}`;
+        card.onclick = () => { state.activeLevel = lvl; renderAll(); };
+
+        const top = document.createElement("div");
+        top.className = "level-top";
+        top.innerHTML = `<strong>Level ${lvl}</strong><span class="level-tag ${isSys ? "system" : ""}">${isSys ? "SISTEMA" : "UTENTE"}</span>`;
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 12;
+        input.value = cfg.name;
+        input.disabled = isSys;
+        input.onclick = e => e.stopPropagation();
+        input.oninput = e => { cfg.name = e.target.value; updateHeader(); renderXml(); };
+
+        const meta = document.createElement("div");
+        meta.className = "level-meta";
+        meta.innerHTML = `<span>MENU: ${cfg.defMenu === "" ? "-" : cfg.defMenu}</span><span>Regole: ${countLevelRules(cfg)}</span>`;
+
+        card.append(top, input, meta);
+        els.levelsList.appendChild(card);
+      }
+    }
+
+    function updateHeader() {
+      const lvl = state.activeLevel;
+      const cfg = state.levels[lvl];
+      const total = countLevelRules(cfg);
+      els.activeLevelTitle.textContent = `Level ${lvl} — ${cfg.name || "(senza nome)"}`;
+      els.levelSummary.textContent = `${total} regole`;
+      els.pillLevelRules.textContent = `Regole livello: ${total}`;
+
+      document.querySelectorAll("#defMenuSeg button").forEach(btn => {
+        btn.classList.toggle("on-neutral", btn.dataset.val === cfg.defMenu);
+      });
+    }
+
+    function renderTree() {
+      const q = (els.searchInput.value || "").trim().toLowerCase();
+      const cfg = state.levels[state.activeLevel];
+
+      const filtered = state.menuItems.filter(it => !q ||
+        it.top.toLowerCase().includes(q) ||
+        it.sub.toLowerCase().includes(q) ||
+        it.spId.includes(q) ||
+        it.scrnId.includes(q)
+      );
+      els.menuStats.textContent = `${filtered.length} / ${state.menuItems.length} voci`;
+
+      if (state.menuItems.length === 0) {
+        els.treeContainer.innerHTML = `<div class="empty-state"><strong>Nessun tpMenu caricato</strong><span>Importa o incolla <code>tpMenu.dg</code> (oppure carica una configurazione salvata).</span></div>`;
+        return;
+      }
+
+      const groups = new Map();
+      for (const it of filtered) {
+        if (!groups.has(it.top)) groups.set(it.top, []);
+        groups.get(it.top).push(it);
+      }
+
+      els.treeContainer.innerHTML = "";
+      for (const [topName, list] of groups.entries()) {
+        const collapsed = state.collapsedGroups.has(topName);
+        const groupEl = document.createElement("div");
+        groupEl.className = "tree-group";
+
+        const header = document.createElement("div");
+        header.className = "tree-group-header";
+        header.onclick = () => { collapsed ? state.collapsedGroups.delete(topName) : state.collapsedGroups.add(topName); renderTree(); };
+        header.innerHTML = `<div class="tree-group-left"><span class="caret">${collapsed ? "▸" : "▾"}</span><span>${escapeXml(topName)}</span><span class="level-tag">${list.length}</span></div>`;
+
+        const actions = document.createElement("div");
+        actions.className = "group-actions";
+        actions.onclick = e => e.stopPropagation();
+
+        const bOn = document.createElement("button"); bOn.textContent = "ON";
+        bOn.onclick = () => { for (const it of list) cfg.screens[it.key] = { spId: it.spId, scrnId: it.scrnId, access: 1, rw: cfg.screens[it.key]?.rw ?? 0 }; renderAll(); };
+        const bOff = document.createElement("button"); bOff.textContent = "OFF";
+        bOff.onclick = () => { for (const it of list) cfg.screens[it.key] = { spId: it.spId, scrnId: it.scrnId, access: 0, rw: 0 }; renderAll(); };
+        const bClr = document.createElement("button"); bClr.textContent = "-";
+        bClr.onclick = () => { for (const it of list) delete cfg.screens[it.key]; renderAll(); };
+
+        actions.append(bOn, bOff, bClr);
+        header.append(actions);
+
+        const itemsBox = document.createElement("div");
+        itemsBox.className = `tree-items ${collapsed ? "collapsed" : ""}`;
+
+        for (const it of list) {
+          const rule = cfg.screens[it.key];
+          const row = document.createElement("div");
+          row.className = "tree-row";
+
+          const title = document.createElement("div");
+          title.className = "item-title";
+          title.textContent = it.sub;
+
+          const ids = document.createElement("div");
+          ids.className = "item-ids";
+          ids.textContent = `${it.spId}/${it.scrnId}`;
+
+          const seg = makeAccessSeg(rule ? String(rule.access) : "", val => {
+            if (val === "") delete cfg.screens[it.key];
+            else cfg.screens[it.key] = { spId: it.spId, scrnId: it.scrnId, access: Number(val), rw: val === "1" ? (rule?.rw ?? 0) : 0 };
+            renderAll();
+          });
+
+          const rw = document.createElement("div");
+          const isAllowed = rule?.access === 1;
+          const isRw = isAllowed && rule?.rw === 1;
+          rw.className = `rw-chip ${isRw ? "active" : ""} ${!isAllowed ? "disabled" : ""}`;
+          rw.textContent = "R/W";
+          rw.onclick = () => {
+            if (!isAllowed) return;
+            cfg.screens[it.key].rw = isRw ? 0 : 1;
+            renderAll();
+          };
+
+          row.append(title, ids, seg, rw);
+          itemsBox.appendChild(row);
+        }
+
+        groupEl.append(header, itemsBox);
+        els.treeContainer.appendChild(groupEl);
+      }
+    }
+
+    function renderPwd() {
+      const cfg = state.levels[state.activeLevel];
+      els.pwdContainer.innerHTML = `<div class="badge-info"><code>&lt;PWD&gt;</code> — <code>-</code> omette il tag, <code>ON</code> = access=1, <code>OFF</code> = access=0.</div>`;
+
+      for (const f of PWD_FEATURES) {
+        const cur = cfg.pwd[f.constId];
+        const row = document.createElement("div");
+        row.className = "feature-row";
+        row.innerHTML = `<div><strong>const="${f.constId}" — ${escapeXml(f.name)}</strong><div class="item-sub">${escapeXml(f.desc)}</div></div>`;
+        row.appendChild(makeAccessSeg(cur ? String(cur.access) : "", val => {
+          if (val === "") delete cfg.pwd[f.constId];
+          else cfg.pwd[f.constId] = { access: Number(val) };
+          renderAll();
+        }));
+        els.pwdContainer.appendChild(row);
+      }
+    }
+
+    function renderFctn() {
+      const cfg = state.levels[state.activeLevel];
+      els.fctnContainer.innerHTML = `<div class="badge-info">FCTN, Display Menu e EDCMD mappati tramite <code>&lt;SCREEN&gt;</code> (tabelle da manuale B-83284EN/13; nessun dump automatico aggiuntivo).</div>`;
+
+      for (const [groupTitle, list] of Object.entries(SPECIAL_SCREENS)) {
+        const grp = document.createElement("div");
+        grp.className = "tree-group";
+        grp.innerHTML = `<div class="tree-group-header"><div class="tree-group-left"><span>${escapeXml(groupTitle)}</span></div></div>`;
+        const box = document.createElement("div");
+        box.className = "tree-items";
+
+        for (const it of list) {
+          const key = `${it.spId}::${it.scrnId}`;
+          const cur = cfg.screens[key];
+          const row = document.createElement("div");
+          row.className = "tree-row";
+          row.style.gridTemplateColumns = "1fr auto auto";
+
+          const title = document.createElement("div");
+          title.className = "item-title";
+          title.textContent = it.name;
+
+          const ids = document.createElement("div");
+          ids.className = "item-ids";
+          ids.textContent = `${it.spId}/${it.scrnId}`;
+
+          const seg = makeAccessSeg(cur ? String(cur.access) : "", val => {
+            if (val === "") delete cfg.screens[key];
+            else cfg.screens[key] = { spId: it.spId, scrnId: it.scrnId, access: Number(val), rw: 0 };
+            renderAll();
+          });
+
+          row.append(title, ids, seg);
+          box.appendChild(row);
+        }
+        grp.appendChild(box);
+        els.fctnContainer.appendChild(grp);
+      }
+    }
+
+    function renderLlabels() {
+      const cfg = state.levels[state.activeLevel];
+      els.llabelList.innerHTML = "";
+      cfg.llabels.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "feature-row";
+        row.innerHTML = `<div><strong>${escapeXml(item.name)}</strong> <span class="level-tag">EG</span><div class="item-sub">${escapeXml(item.spId)}/${escapeXml(item.scrnId)}</div></div>`;
+        const right = document.createElement("div");
+        right.style.display = "flex";
+        right.style.gap = "6px";
+        right.style.alignItems = "center";
+        right.appendChild(makeAccessSeg(String(item.access), val => {
+          item.access = val === "1" ? 1 : 0;
+          renderAll();
+        }));
+        const del = document.createElement("button");
+        del.textContent = "Elimina";
+        del.onclick = () => { cfg.llabels.splice(idx, 1); renderAll(); };
+        right.appendChild(del);
+        row.appendChild(right);
+        els.llabelList.appendChild(row);
+      });
+    }
+
+    function renderDefaultsTab() {
+      const cfg = state.levels[state.activeLevel];
+      els.defScreenEnabled.checked = cfg.defScreen.enabled;
+      els.defScreenChip.classList.toggle("active", cfg.defScreen.enabled);
+      els.defScreenSpId.value = cfg.defScreen.spId;
+      els.defScreenScrnId.value = cfg.defScreen.scrnId;
+      els.defScreenPreset.value = "";
+      els.omitLevel8Rules.checked = state.omitLevel8Rules;
+      els.omitL8Chip.classList.toggle("active", state.omitLevel8Rules);
+    }
+
+    function buildXml() {
+      const lines = ['<?xml version="1.0"?>', "<PASSWORD>"];
+      for (let lvl = 0; lvl <= 8; lvl++) {
+        const cfg = state.levels[lvl];
+        const isSys = SYSTEM_LEVELS.has(lvl);
+        const safeName = escapeXml((cfg.name || `Level ${lvl}`).trim());
+        lines.push(`  <!-- Level ${lvl} (${isSys ? "SYSTEM" : "USER"}) -->`);
+        lines.push(`  <LEVEL level="${lvl}" name="${safeName}" lang="${LANG_LEVEL}"/>`);
+
+        if (lvl === 8 && state.omitLevel8Rules) continue;
+
+        if (cfg.defMenu !== "") lines.push(`  <DEFMENU level="${lvl}" type="${cfg.defMenu}"/>`);
+        if (cfg.defScreen.enabled && cfg.defScreen.spId && cfg.defScreen.scrnId) {
+          lines.push(`  <DEFSCREEN level="${lvl}" sp_id="${escapeXml(cfg.defScreen.spId)}" scrn_id="${escapeXml(cfg.defScreen.scrnId)}"/>`);
+        }
+        for (const [constId, p] of Object.entries(cfg.pwd)) {
+          if (constId === "3-17") continue;
+          lines.push(`  <PWD level="${lvl}" const="${escapeXml(constId)}" access="${p.access}"/>`);
+        }
+        for (const l of cfg.llabels) {
+          lines.push(`  <LLABEL level="${lvl}" name="${escapeXml(l.name)}" lang="${LANG_LLABEL}" sp_id="${escapeXml(l.spId)}" scrn_id="${escapeXml(l.scrnId)}" access="${l.access}"/>`);
+        }
+        for (const s of Object.values(cfg.screens)) {
+          lines.push(`  <SCREEN level="${lvl}" sp_id="${escapeXml(s.spId)}" scrn_id="${escapeXml(s.scrnId)}" access="${s.access}" rw_access="${s.rw}"/>`);
+        }
+      }
+      lines.push("</PASSWORD>");
+      return lines.join("\n");
+    }
+
+    function renderXml() {
+      const xml = buildXml();
+      els.xmlOutput.value = xml;
+      els.xmlLineCount.textContent = `${xml.split("\n").length} righe`;
+    }
+
+    function renderAll() {
+      renderLevels();
+      updateHeader();
+      renderTree();
+      renderPwd();
+      renderFctn();
+      renderLlabels();
+      renderDefaultsTab();
+      renderXml();
+    }
+
+    // Salva / Carica configurazione JSON
+    document.getElementById("btnSaveCfg").onclick = () => {
+      const payload = {
+        version: 3,
+        lang: LANG_LEVEL,
+        omitLevel8Rules: state.omitLevel8Rules,
+        menuItems: state.menuItems,
+        levels: state.levels
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fanuc_password_config.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Configurazione salvata in fanuc_password_config.json.");
+    };
+
+    els.cfgInput.addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        state.menuItems = Array.isArray(data.menuItems) ? data.menuItems : [];
+        state.omitLevel8Rules = data.omitLevel8Rules !== false;
+        state.levels = createEmptyLevels();
+        for (let lvl = 0; lvl <= 8; lvl++) {
+          const src = data.levels?.[lvl];
+          if (!src) continue;
+          const cleanPwd = { ...(src.pwd || {}) };
+          delete cleanPwd["3-17"];
+          state.levels[lvl] = {
+            name: SYSTEM_LEVELS.has(lvl) ? DEFAULT_LEVEL_LABELS[lvl] : (src.name || DEFAULT_LEVEL_LABELS[lvl]),
+            defMenu: src.defMenu ?? "",
+            defScreen: {
+              enabled: Boolean(src.defScreen?.enabled),
+              spId: String(src.defScreen?.spId ?? ""),
+              scrnId: String(src.defScreen?.scrnId ?? "")
+            },
+            screens: src.screens || {},
+            pwd: cleanPwd,
+            llabels: Array.isArray(src.llabels) ? src.llabels : []
+          };
+        }
+        state.collapsedGroups.clear();
+        renderAll();
+        setStatus(`Configurazione caricata da ${file.name}.`);
+      } catch {
+        setStatus("File di configurazione JSON non valido.", true);
+      }
+      e.target.value = "";
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.activeTab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-panel").forEach(p => { p.style.display = p.id === `tab-${state.activeTab}` ? "flex" : "none"; });
+      };
+    });
+
+    // Import tpMenu
+    els.menuInput.addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const items = parseTpMenuHtml(await file.text());
+      if (!items.length) return setStatus("Nessuna voce trovata in tpMenu.", true);
+      state.menuItems = items;
+      state.collapsedGroups.clear();
+      renderAll();
+      setStatus(`Importate ${items.length} voci da ${file.name}.`);
+      e.target.value = "";
+    });
+
+    document.getElementById("btnPasteMenu").onclick = () => els.pasteModal.classList.add("open");
+    document.getElementById("btnCloseModal").onclick = () => els.pasteModal.classList.remove("open");
+    document.getElementById("btnCancelModal").onclick = () => els.pasteModal.classList.remove("open");
+    document.getElementById("btnApplyPaste").onclick = () => {
+      const items = parseTpMenuHtml(els.pasteTextarea.value || "");
+      els.pasteModal.classList.remove("open");
+      if (!items.length) return setStatus("Testo tpMenu non riconosciuto.", true);
+      state.menuItems = items;
+      state.collapsedGroups.clear();
+      renderAll();
+      setStatus(`Importate ${items.length} voci da testo incollato.`);
+    };
+
+    document.getElementById("btnAddLlabel").onclick = () => {
+      const name = document.getElementById("llName").value.trim();
+      const spId = document.getElementById("llSpId").value.trim();
+      const scrnId = document.getElementById("llScrnId").value.trim();
+      const access = Number(document.getElementById("llAccess").value);
+      if (!name || !spId || !scrnId) return setStatus("Compila name, sp_id e scrn_id per LLABEL.", true);
+      state.levels[state.activeLevel].llabels.push({ name, spId, scrnId, access });
+      document.getElementById("llName").value = "";
+      renderAll();
+    };
+
+    document.querySelectorAll("#defMenuSeg button").forEach(btn => {
+      btn.onclick = () => {
+        state.levels[state.activeLevel].defMenu = btn.dataset.val;
+        renderLevels();
+        updateHeader();
+        renderXml();
+      };
+    });
+
+    els.defScreenPreset.onchange = e => {
+      if (!e.target.value) return;
+      const [sp, sc] = e.target.value.split(",");
+      state.levels[state.activeLevel].defScreen.spId = sp;
+      state.levels[state.activeLevel].defScreen.scrnId = sc;
+      renderDefaultsTab();
+      renderXml();
+    };
+    els.defScreenEnabled.onchange = e => { state.levels[state.activeLevel].defScreen.enabled = e.target.checked; renderLevels(); updateHeader(); renderDefaultsTab(); renderXml(); };
+    els.defScreenSpId.oninput = e => { state.levels[state.activeLevel].defScreen.spId = e.target.value.trim(); renderXml(); };
+    els.defScreenScrnId.oninput = e => { state.levels[state.activeLevel].defScreen.scrnId = e.target.value.trim(); renderXml(); };
+    els.omitLevel8Rules.onchange = e => { state.omitLevel8Rules = e.target.checked; renderDefaultsTab(); renderXml(); };
+
+    els.searchInput.oninput = () => renderTree();
+
+    document.getElementById("btnCopyXml").onclick = async () => {
+      try { await navigator.clipboard.writeText(els.xmlOutput.value); setStatus("PASSLVL.XML copiato negli appunti."); }
+      catch { setStatus("Copia automatica non disponibile.", true); }
+    };
+
+    document.getElementById("btnDownloadXml").onclick = () => {
+      const blob = new Blob([els.xmlOutput.value], { type: "application/xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "PASSLVL.XML";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Download di PASSLVL.XML avviato.");
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
