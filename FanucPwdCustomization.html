@@ -78,6 +78,7 @@
       user-select: none;
     }
     button:hover, .btn:hover { border-color: #4f6382; background: #253146; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
     button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
     button.primary:hover { background: #fbbf24; }
     input[type="file"] { display: none; }
@@ -85,7 +86,7 @@
     .workspace {
       flex: 1;
       display: grid;
-      grid-template-columns: 248px 1fr 395px;
+      grid-template-columns: 265px 1fr 395px;
       min-height: 0;
     }
 
@@ -128,7 +129,7 @@
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
     .level-card.active { border-color: var(--accent); background: var(--accent-soft); }
     .level-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -156,6 +157,16 @@
     .level-card input[type="text"]:disabled { opacity: 0.65; cursor: not-allowed; font-style: italic; }
 
     .level-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+
+    .level-actions {
+      display: flex;
+      gap: 4px;
+      justify-content: flex-end;
+    }
+    .level-actions button {
+      padding: 2px 7px;
+      font-size: 10.5px;
+    }
 
     .tabs {
       display: flex;
@@ -447,7 +458,7 @@
     <section class="pane">
       <div class="pane-header">
         <span>Livelli (0–8)</span>
-        <span>lang="eg"</span>
+        <span id="clipboardBadge">Appunti: vuoto</span>
       </div>
       <div class="levels-list" id="levelsList"></div>
     </section>
@@ -623,6 +634,10 @@
       8: "Install"
     };
 
+    const ALWAYS_INCLUDED_SCREENS = [
+      { key: "64::1", top: "EDIT", sub: "Program Edit (Touchup / Insert)", spId: "64", scrnId: "1" }
+    ];
+
     const PWD_FEATURES = [
       { constId: "1", name: "KCL", desc: "Karel Command Allowed" },
       { constId: "2", name: "I/O configuration", desc: "I/O configuration Allowed" },
@@ -673,7 +688,8 @@
       omitLevel8Rules: true,
       menuItems: [],
       collapsedGroups: new Set(),
-      levels: {}
+      levels: {},
+      levelClipboard: null
     };
 
     function createEmptyLevels() {
@@ -698,6 +714,7 @@
       pasteModal: document.getElementById("pasteModal"),
       pasteTextarea: document.getElementById("pasteTextarea"),
       levelsList: document.getElementById("levelsList"),
+      clipboardBadge: document.getElementById("clipboardBadge"),
       activeLevelTitle: document.getElementById("activeLevelTitle"),
       levelSummary: document.getElementById("levelSummary"),
       treeContainer: document.getElementById("treeContainer"),
@@ -730,6 +747,16 @@
     function setStatus(msg, isErr = false) {
       els.statusText.textContent = msg;
       els.statusText.style.color = isErr ? "#fca5a5" : "var(--muted)";
+    }
+
+    function cloneLevelRules(cfg) {
+      return {
+        defMenu: cfg.defMenu,
+        defScreen: { ...cfg.defScreen },
+        screens: JSON.parse(JSON.stringify(cfg.screens)),
+        pwd: JSON.parse(JSON.stringify(cfg.pwd)),
+        llabels: JSON.parse(JSON.stringify(cfg.llabels))
+      };
     }
 
     function makeAccessSeg(currentVal, onChange) {
@@ -786,6 +813,10 @@
 
     function renderLevels() {
       els.levelsList.innerHTML = "";
+      els.clipboardBadge.textContent = state.levelClipboard
+        ? `Appunti: L${state.levelClipboard.sourceLevel}`
+        : "Appunti: vuoto";
+
       for (let lvl = 0; lvl <= 8; lvl++) {
         const isSys = SYSTEM_LEVELS.has(lvl);
         const cfg = state.levels[lvl];
@@ -809,7 +840,39 @@
         meta.className = "level-meta";
         meta.innerHTML = `<span>MENU: ${cfg.defMenu === "" ? "-" : cfg.defMenu}</span><span>Regole: ${countLevelRules(cfg)}</span>`;
 
-        card.append(top, input, meta);
+        const actions = document.createElement("div");
+        actions.className = "level-actions";
+        actions.onclick = e => e.stopPropagation();
+
+        const btnCopy = document.createElement("button");
+        btnCopy.type = "button";
+        btnCopy.textContent = "Copia";
+        btnCopy.onclick = () => {
+          state.levelClipboard = { sourceLevel: lvl, ...cloneLevelRules(cfg) };
+          renderLevels();
+          setStatus(`Impostazioni di Level ${lvl} copiate negli appunti.`);
+        };
+
+        const btnPaste = document.createElement("button");
+        btnPaste.type = "button";
+        btnPaste.textContent = "Incolla";
+        btnPaste.disabled = !state.levelClipboard || (lvl === 8 && state.omitLevel8Rules);
+        btnPaste.title = (lvl === 8 && state.omitLevel8Rules)
+          ? "Disattiva l'omissione regole su Level 8 per incollare"
+          : "Incolla impostazioni dal livello copiato";
+        btnPaste.onclick = () => {
+          if (!state.levelClipboard) return;
+          const copied = cloneLevelRules(state.levelClipboard);
+          state.levels[lvl] = {
+            name: cfg.name,
+            ...copied
+          };
+          renderAll();
+          setStatus(`Impostazioni di Level ${state.levelClipboard.sourceLevel} incollate su Level ${lvl}.`);
+        };
+
+        actions.append(btnCopy, btnPaste);
+        card.append(top, input, meta, actions);
         els.levelsList.appendChild(card);
       }
     }
@@ -831,18 +894,18 @@
       const q = (els.searchInput.value || "").trim().toLowerCase();
       const cfg = state.levels[state.activeLevel];
 
-      const filtered = state.menuItems.filter(it => !q ||
+      const seen = new Set();
+      const mergedMenu = [...ALWAYS_INCLUDED_SCREENS, ...state.menuItems].filter(it =>
+        seen.has(it.key) ? false : seen.add(it.key)
+      );
+
+      const filtered = mergedMenu.filter(it => !q ||
         it.top.toLowerCase().includes(q) ||
         it.sub.toLowerCase().includes(q) ||
         it.spId.includes(q) ||
         it.scrnId.includes(q)
       );
-      els.menuStats.textContent = `${filtered.length} / ${state.menuItems.length} voci`;
-
-      if (state.menuItems.length === 0) {
-        els.treeContainer.innerHTML = `<div class="empty-state"><strong>Nessun tpMenu caricato</strong><span>Importa o incolla <code>tpMenu.dg</code> (oppure carica una configurazione salvata).</span></div>`;
-        return;
-      }
+      els.menuStats.textContent = `${filtered.length} / ${mergedMenu.length} voci`;
 
       const groups = new Map();
       for (const it of filtered) {
@@ -1060,7 +1123,7 @@
     // Salva / Carica configurazione JSON
     document.getElementById("btnSaveCfg").onclick = () => {
       const payload = {
-        version: 3,
+        version: 4,
         lang: LANG_LEVEL,
         omitLevel8Rules: state.omitLevel8Rules,
         menuItems: state.menuItems,
@@ -1177,7 +1240,7 @@
     els.defScreenEnabled.onchange = e => { state.levels[state.activeLevel].defScreen.enabled = e.target.checked; renderLevels(); updateHeader(); renderDefaultsTab(); renderXml(); };
     els.defScreenSpId.oninput = e => { state.levels[state.activeLevel].defScreen.spId = e.target.value.trim(); renderXml(); };
     els.defScreenScrnId.oninput = e => { state.levels[state.activeLevel].defScreen.scrnId = e.target.value.trim(); renderXml(); };
-    els.omitLevel8Rules.onchange = e => { state.omitLevel8Rules = e.target.checked; renderDefaultsTab(); renderXml(); };
+    els.omitLevel8Rules.onchange = e => { state.omitLevel8Rules = e.target.checked; renderLevels(); renderDefaultsTab(); renderXml(); };
 
     els.searchInput.oninput = () => renderTree();
 
