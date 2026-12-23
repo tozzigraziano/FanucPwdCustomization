@@ -1121,7 +1121,20 @@
     }
 
     // Salva / Carica configurazione JSON
+    function sanitizeConfigFilename(rawName) {
+          const cleaned = String(rawName || "")
+            .trim()
+            .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
+            .replace(/\.+$/g, "");
+          const base = cleaned || "fanuc_password_config";
+          return base.toLowerCase().endsWith(".json") ? base : `${base}.json`;
+        }
+
     document.getElementById("btnSaveCfg").onclick = () => {
+      const input = window.prompt("Nome del file di configurazione:", "fanuc_password_config");
+      if (input === null) return; // annullato
+
+      const filename = sanitizeConfigFilename(input);
       const payload = {
         version: 4,
         lang: LANG_LEVEL,
@@ -1133,10 +1146,10 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "fanuc_password_config.json";
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-      setStatus("Configurazione salvata in fanuc_password_config.json.");
+      setStatus(`Configurazione salvata in ${filename}.`);
     };
 
     els.cfgInput.addEventListener("change", async e => {
