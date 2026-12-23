@@ -214,18 +214,6 @@
 
     .content-scroll { flex: 1; overflow-y: auto; padding: 9px 12px 24px; }
 
-    .empty-state {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      color: var(--muted);
-      padding: 24px;
-      gap: 8px;
-    }
-
     .tree-group {
       border: 1px solid var(--border);
       background: var(--panel);
@@ -425,6 +413,40 @@
       resize: vertical;
       outline: none;
     }
+
+    .help-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+    .help-steps {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .help-steps li strong { color: var(--text); }
+    .help-path {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #fcd34d;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 6px;
+    }
+    .help-note {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 8px 11px;
+      border-radius: 0 6px 6px 0;
+      color: var(--text);
+      font-size: 11.5px;
+    }
   </style>
 </head>
 <body>
@@ -450,6 +472,8 @@
         <button id="btnCopyXml">Copia XML</button>
         <button id="btnDownloadXml" class="primary">Scarica PASSLVL.XML</button>
       </div>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button id="btnHelp" type="button" aria-haspopup="dialog" aria-controls="helpModal">Help</button>
     </div>
   </header>
 
@@ -604,16 +628,51 @@
   </div>
 
   <!-- Modal Incolla tpMenu -->
-  <div class="modal-backdrop" id="pasteModal">
+  <div class="modal-backdrop" id="pasteModal" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
     <div class="modal">
       <div class="modal-header">
-        <strong>Incolla contenuto di tpMenu.dg / tabella HTML</strong>
-        <button id="btnCloseModal">Chiudi</button>
+        <strong id="pasteModalTitle">Incolla contenuto di tpMenu.dg / tabella HTML</strong>
+        <button id="btnCloseModal" type="button">Chiudi</button>
       </div>
       <textarea id="pasteTextarea" placeholder="Incolla qui il contenuto HTML/DG di tpMenu..."></textarea>
       <div class="modal-footer">
-        <button id="btnCancelModal">Annulla</button>
-        <button id="btnApplyPaste" class="primary">Importa albero</button>
+        <button id="btnCancelModal" type="button">Annulla</button>
+        <button id="btnApplyPaste" class="primary" type="button">Importa albero</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Help -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <strong id="helpModalTitle">Guida rapida — Configurazione e importazione PASSLVL.XML</strong>
+        <button id="btnCloseHelp" type="button">Chiudi</button>
+      </div>
+      <div class="help-body">
+        <ol class="help-steps">
+          <li>
+            <strong>Importa o incolla i menu:</strong> usa <span class="help-path">Importa tpMenu.dg</span> oppure <span class="help-path">Incolla tpMenu</span> per caricare l'albero delle schermate del controller (la pagina <span class="help-path">64/1</span> Program Edit resta sempre disponibile).
+          </li>
+          <li>
+            <strong>Personalizza la configurazione:</strong> imposta i livelli 0–8 (usa <span class="help-path">Copia</span> / <span class="help-path">Incolla</span> tra livelli), i permessi nelle tab <em>Pagine</em> (con chip <span class="help-path">R/W</span>), <em>Features</em>, <em>FCTN / Display / EDCMD</em>, <em>Local Labels</em> e <em>Menu &amp; Default Screen</em>.
+          </li>
+          <li>
+            <strong>Salva la configurazione:</strong> clicca <span class="help-path">Salva Config</span> per esportare il progetto in JSON (riutilizzabile con <span class="help-path">Carica Config</span>).
+          </li>
+          <li>
+            <strong>Scarica il file XML:</strong> clicca <span class="help-path">Scarica PASSLVL.XML</span> (oppure <span class="help-path">Copia XML</span>) e verifica l'anteprima a destra.
+          </li>
+          <li>
+            <strong>Caricamento su robot FANUC (J541):</strong> copia <span class="help-path">PASSLVL.XML</span> su chiavetta <strong>USB</strong>, esegui il <strong>login sul robot come amministratore</strong>, poi nella pagina di login premi <span class="help-path">Next</span> &rarr; <span class="help-path">Config</span> &rarr; <span class="help-path">Verify</span> &rarr; <span class="help-path">Import</span>.
+          </li>
+        </ol>
+        <div class="help-note">
+          Dopo l'importazione, esegui un nuovo login con il livello utente di test e controlla il log in <em>SETUP &gt; Passwords</em>.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnOkHelp" class="primary" type="button">Ho capito</button>
       </div>
     </div>
   </div>
@@ -713,6 +772,7 @@
       menuInput: document.getElementById("menuInput"),
       pasteModal: document.getElementById("pasteModal"),
       pasteTextarea: document.getElementById("pasteTextarea"),
+      helpModal: document.getElementById("helpModal"),
       levelsList: document.getElementById("levelsList"),
       clipboardBadge: document.getElementById("clipboardBadge"),
       activeLevelTitle: document.getElementById("activeLevelTitle"),
@@ -1120,20 +1180,19 @@
       renderXml();
     }
 
-    // Salva / Carica configurazione JSON
     function sanitizeConfigFilename(rawName) {
-          const cleaned = String(rawName || "")
-            .trim()
-            .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
-            .replace(/\.+$/g, "");
-          const base = cleaned || "fanuc_password_config";
-          return base.toLowerCase().endsWith(".json") ? base : `${base}.json`;
-        }
+      const cleaned = String(rawName || "")
+        .trim()
+        .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
+        .replace(/\.+$/g, "");
+      const base = cleaned || "fanuc_password_config";
+      return base.toLowerCase().endsWith(".json") ? base : `${base}.json`;
+    }
 
+    // Salva / Carica configurazione JSON
     document.getElementById("btnSaveCfg").onclick = () => {
       const input = window.prompt("Nome del file di configurazione:", "fanuc_password_config");
-      if (input === null) return; // annullato
-
+      if (input === null) return;
       const filename = sanitizeConfigFilename(input);
       const payload = {
         version: 4,
@@ -1212,6 +1271,9 @@
     document.getElementById("btnPasteMenu").onclick = () => els.pasteModal.classList.add("open");
     document.getElementById("btnCloseModal").onclick = () => els.pasteModal.classList.remove("open");
     document.getElementById("btnCancelModal").onclick = () => els.pasteModal.classList.remove("open");
+    els.pasteModal.addEventListener("click", e => {
+      if (e.target === els.pasteModal) els.pasteModal.classList.remove("open");
+    });
     document.getElementById("btnApplyPaste").onclick = () => {
       const items = parseTpMenuHtml(els.pasteTextarea.value || "");
       els.pasteModal.classList.remove("open");
@@ -1221,6 +1283,21 @@
       renderAll();
       setStatus(`Importate ${items.length} voci da testo incollato.`);
     };
+
+    // Modal Help
+    const closeHelp = () => els.helpModal.classList.remove("open");
+    document.getElementById("btnHelp").onclick = () => els.helpModal.classList.add("open");
+    document.getElementById("btnCloseHelp").onclick = closeHelp;
+    document.getElementById("btnOkHelp").onclick = closeHelp;
+    els.helpModal.addEventListener("click", e => {
+      if (e.target === els.helpModal) closeHelp();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeHelp();
+        els.pasteModal.classList.remove("open");
+      }
+    });
 
     document.getElementById("btnAddLlabel").onclick = () => {
       const name = document.getElementById("llName").value.trim();
