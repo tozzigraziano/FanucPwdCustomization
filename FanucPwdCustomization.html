@@ -624,12 +624,12 @@
     };
 
     const PWD_FEATURES = [
-      { constId: "1", name: "KCL", desc: "Disallow KAREL command" },
-      { constId: "2", name: "I/O configuration", desc: "Disallow I/O configuration" },
-      { constId: "18", name: "Display Menu", desc: "Disallow select menu display" },
-      { constId: "19", name: "SHIFT-COORD Menu", desc: "Disallow SHIFT-COORD Menu" },
-      { constId: "20", name: "Jog Access", desc: "Disallow jog access (prohibits w,p,r; x,y,z allowed)" },
-      { constId: "21", name: "Production Speed Access", desc: "Prohibits lowering production speed below 80%" }
+      { constId: "1", name: "KCL", desc: "Karel Command Allowed" },
+      { constId: "2", name: "I/O configuration", desc: "I/O configuration Allowed" },
+      { constId: "18", name: "Display Menu", desc: "SHIFT+DISP Menu Allowed" },
+      { constId: "19", name: "SHIFT-COORD Menu", desc: "SHIFT-COORD Menu Allowed" },
+      { constId: "20", name: "Jog Access", desc: "WPR Jog Allowed" },
+      { constId: "21", name: "Production Speed Access", desc: "Automatic Override Reduction Less Than 80% Allowed" }
     ];
 
     const SPECIAL_SCREENS = {
