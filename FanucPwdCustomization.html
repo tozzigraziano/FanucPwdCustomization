@@ -447,6 +447,47 @@
       color: var(--text);
       font-size: 11.5px;
     }
+    .help-phase { display: flex; flex-direction: column; gap: 10px; }
+    .help-phase h3 {
+      margin: 0;
+      font-size: 14px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .help-steps li { line-height: 1.55; }
+    .help-steps ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .help-shot {
+      margin: 8px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 100%;
+    }
+    .help-shot.device { width: min(420px, 100%); }
+    .help-shot figcaption { font-size: 11px; opacity: 0.75; }
+    .help-shot .shot {
+      position: relative;
+      display: block;
+      line-height: 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .help-shot .shot img { display: block; width: 100%; height: auto; }
+    .hl {
+      position: absolute;
+      box-sizing: border-box;
+      border: 2px solid #ef4444;
+      border-radius: 4px;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35), 0 0 10px rgba(239, 68, 68, 0.6);
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -650,26 +691,135 @@
         <button id="btnCloseHelp" type="button">Chiudi</button>
       </div>
       <div class="help-body">
-        <ol class="help-steps">
-          <li>
-            <strong>Importa o incolla i menu:</strong> usa <span class="help-path">Importa tpMenu.dg</span> oppure <span class="help-path">Incolla tpMenu</span> per caricare l'albero delle schermate del controller (la pagina <span class="help-path">64/1</span> Program Edit resta sempre disponibile).
-          </li>
-          <li>
-            <strong>Personalizza la configurazione:</strong> imposta i livelli 0–8 (usa <span class="help-path">Copia</span> / <span class="help-path">Incolla</span> tra livelli), i permessi nelle tab <em>Pagine</em> (con chip <span class="help-path">R/W</span>), <em>Features</em>, <em>FCTN / Display / EDCMD</em>, <em>Local Labels</em> e <em>Menu &amp; Default Screen</em>.
-          </li>
-          <li>
-            <strong>Salva la configurazione:</strong> clicca <span class="help-path">Salva Config</span> per esportare il progetto in JSON (riutilizzabile con <span class="help-path">Carica Config</span>).
-          </li>
-          <li>
-            <strong>Scarica il file XML:</strong> clicca <span class="help-path">Scarica PASSLVL.XML</span> (oppure <span class="help-path">Copia XML</span>) e verifica l'anteprima a destra.
-          </li>
-          <li>
-            <strong>Caricamento su robot FANUC (J541):</strong> copia <span class="help-path">PASSLVL.XML</span> su chiavetta <strong>USB</strong>, esegui il <strong>login sul robot come amministratore</strong>, poi nella pagina di login premi <span class="help-path">Next</span> &rarr; <span class="help-path">Config</span> &rarr; <span class="help-path">Verify</span> &rarr; <span class="help-path">Import</span>.
-          </li>
-        </ol>
-        <div class="help-note">
-          Dopo l'importazione, esegui un nuovo login con il livello utente di test e controlla il log in <em>SETUP &gt; Passwords</em>.
-        </div>
+        <section class="help-phase">
+          <h3>Fase 1 — Configurazione</h3>
+          <ol class="help-steps">
+            <li>
+              <strong>Importa il file tpMenu.dg del robot</strong> con <span class="help-path">Importa tpMenu.dg</span>. In alternativa copia il contenuto del file e premi <span class="help-path">Incolla tpMenu</span>. La pagina <span class="help-path">64/1</span> Program Edit resta sempre disponibile.
+              <figure class="help-shot">
+                <div class="shot">
+                  <img src="img/20261223100613%20-%20%20FANUC%20J541%20%E2%80%94%20Password%20XML%20Configurator.png" alt="Barra degli strumenti dell'applicazione">
+                  <i class="hl" style="left:61.1%;top:0.9%;width:8.6%;height:3.3%"></i>
+                  <i class="hl" style="left:70.1%;top:0.9%;width:6.8%;height:3.3%"></i>
+                </div>
+                <figcaption>Pulsanti <strong>Importa tpMenu.dg</strong> e <strong>Incolla tpMenu</strong>.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <strong>Imposta le abilitazioni per i vari livelli:</strong> seleziona il livello nelle card a sinistra (0–8), poi modifica i parametri nell'editor (tab <em>Pagine</em>, <em>Features</em>, <em>FCTN / Display / EDCMD</em>, <em>Local Labels</em>, <em>Menu &amp; Default Screen</em>). Si possono abilitare e disabilitare funzioni anche per i livelli di sistema.
+              <ul>
+                <li>Per le voci che lo consentono, accendere <span class="help-path">ON</span> con <span class="help-path">R/W</span> abilita la scrittura.</li>
+                <li><span class="help-path">ON</span> senza <span class="help-path">R/W</span>: l'utente può solo visualizzare.</li>
+                <li>Nessun <span class="help-path">ON</span> / <span class="help-path">OFF</span> (valore <span class="help-path">-</span>): il sistema usa il valore di default per quel livello.</li>
+              </ul>
+              <figure class="help-shot">
+                <div class="shot">
+                  <img src="img/20261223100613%20-%20%20FANUC%20J541%20%E2%80%94%20Password%20XML%20Configurator.png" alt="Card del Livello 0 ed editor dei permessi">
+                  <i class="hl" style="left:0.6%;top:10.6%;width:17.0%;height:13.1%"></i>
+                  <i class="hl" style="left:62.7%;top:25.3%;width:8.6%;height:2.5%"></i>
+                </div>
+                <figcaption>Card del livello (a sinistra) e chip <strong>ON / OFF / R/W</strong> nell'editor (a destra).</figcaption>
+              </figure>
+              Per copiare l'intera impostazione da un livello all'altro, premi <span class="help-path">Copia</span> sulla card del livello di origine e <span class="help-path">Incolla</span> su quella di destinazione.
+            </li>
+            <li>
+              <strong>Scarica o copia il file XML:</strong> premi <span class="help-path">Scarica PASSLVL.XML</span> per scaricare il file nella cartella Download, oppure <span class="help-path">Copia XML</span> per copiarlo negli appunti. Verifica l'anteprima a destra.
+              <figure class="help-shot">
+                <div class="shot">
+                  <img src="img/20261223100613%20-%20%20FANUC%20J541%20%E2%80%94%20Password%20XML%20Configurator.png" alt="Pulsanti Copia XML e Scarica PASSLVL.XML">
+                  <i class="hl" style="left:78.5%;top:0.9%;width:5.3%;height:3.3%"></i>
+                  <i class="hl" style="left:84.2%;top:0.9%;width:10.4%;height:3.3%"></i>
+                </div>
+                <figcaption>Pulsanti <strong>Copia XML</strong> e <strong>Scarica PASSLVL.XML</strong>.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <strong>Salva e ricarica la configurazione:</strong> <span class="help-path">Salva Config</span> esporta il progetto in JSON; in seguito puoi ricaricarlo con <span class="help-path">Carica Config</span>.
+            </li>
+          </ol>
+        </section>
+
+        <section class="help-phase">
+          <h3>Fase 2 — Caricamento sul robot FANUC (J541)</h3>
+          <ol class="help-steps">
+            <li>
+              <strong>Copia il file PASSLVL.XML su una chiavetta USB</strong> e collega la chiavetta al robot.
+            </li>
+            <li>
+              <strong>Accedi come admin:</strong> viene visualizzata la schermata <em>SETUP Passwords</em>. Premi <span class="help-path">Next</span> (il pulsante con la freccia <strong>&gt;</strong> in basso a destra).
+              <figure class="help-shot device">
+                <div class="shot">
+                  <img src="img/1-Menu%20After%20Admin%20Login.png" alt="Schermata SETUP Passwords con pulsante Next evidenziato">
+                  <i class="hl" style="left:86.5%;top:88.4%;width:13.4%;height:10.9%"></i>
+                </div>
+                <figcaption>Schermata <em>SETUP Passwords</em>: pulsante <strong>Next</strong>.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <strong>Premi <span class="help-path">Config</span></strong> dalla pagina successiva: viene visualizzata la pagina <em>Configure Passwords</em>.
+              <figure class="help-shot device">
+                <div class="shot">
+                  <img src="img/2-Push%20Next%20Button.png" alt="Schermata con pulsante Config evidenziato">
+                  <i class="hl" style="left:28.8%;top:88.4%;width:13.7%;height:10.9%"></i>
+                </div>
+                <figcaption>Pulsante <strong>Config</strong>.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <strong>Premi <span class="help-path">Verify</span></strong> Viene visualizzata la lista dei file XML.
+              <figure class="help-shot device">
+                <div class="shot">
+                  <img src="img/3-Configure%20Password%20Page.png" alt="Pagina Configure Passwords con pulsante Verify evidenziato">
+                  <i class="hl" style="left:28.8%;top:88.4%;width:14.0%;height:10.9%"></i>
+                </div>
+                <figcaption>Pulsante <strong>Verify</strong>.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <strong>Seleziona il file <span class="help-path">PASSLVL.XML</span> e premi Enter.</strong>.
+              <figure class="help-shot device">
+                <div class="shot">
+                  <img src="img/4-VerifySelection.png" alt="Lista file con PASSLVL.XML evidenziato">
+                  <i class="hl" style="left:0%;top:21.6%;width:20.5%;height:5.9%"></i>
+                </div>
+                <figcaption>Lista file: <strong>PASSLVL.XML</strong>.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <strong>Verifica superata:</strong> compare il messaggio <em>XML file contains no errors.</em> Premi <span class="help-path">Import</span>. Viene visualizzata di nuovo la lista dei file XML.
+              <figure class="help-shot device">
+                <div class="shot">
+                  <img src="img/5-VerifySucceed.png" alt="Messaggio di verifica senza errori con pulsante Import evidenziato">
+                  <i class="hl" style="left:43.3%;top:88.4%;width:13.8%;height:10.9%"></i>
+                </div>
+                <figcaption>Pulsante <strong>Import</strong>.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <strong>Seleziona il file <span class="help-path">PASSLVL.XML</span> e premi Enter.</strong>
+              <figure class="help-shot device">
+                <div class="shot">
+                  <img src="img/6-ImportSelection.png" alt="Lista file con PASSLVL.XML evidenziato per l'importazione">
+                  <i class="hl" style="left:0%;top:21.6%;width:20.5%;height:5.9%"></i>
+                </div>
+                <figcaption>Lista file: <strong>PASSLVL.XML</strong>.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <strong>Importazione completata:</strong> compare il messaggio <em>Imported XML file.</em>
+              <figure class="help-shot device">
+                <div class="shot">
+                  <img src="img/7-ImportSucceed.png" alt="Messaggio Imported XML file">
+                  <i class="hl" style="left:7.3%;top:77.9%;width:19.3%;height:3.4%"></i>
+                </div>
+                <figcaption>Messaggio di importazione.</figcaption>
+              </figure>
+            </li>
+          </ol>
+          <div class="help-note">
+            Ora i livelli sono importati e possono essere assegnati agli utenti. Dopo l'importazione, esegui un nuovo login con il livello utente di test e controlla il log in <em>SETUP &gt; Passwords</em>.
+          </div>
+        </section>
       </div>
       <div class="modal-footer">
         <button id="btnOkHelp" class="primary" type="button">Ho capito</button>
